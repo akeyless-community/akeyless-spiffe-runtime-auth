@@ -8,16 +8,28 @@
 #   SPIFFE_TRUST_DOMAIN   trust domain, must match the server
 #   JOIN_TOKEN            one-time join token from the server
 # Optional:
-#   SPIRE_SERVER_PORT     default 8081
+#   SPIRE_SERVER_PORT         default 8081
+#   SPIRE_TRUST_BUNDLE_PATH   path to PEM/SPIFFE trust bundle for server verification (recommended)
+#   SPIRE_INSECURE_BOOTSTRAP  set to "true" only for local dev when no trust bundle is mounted
 set -euo pipefail
 
 : "${SPIRE_SERVER_ADDRESS:?SPIRE_SERVER_ADDRESS is required}"
 : "${SPIFFE_TRUST_DOMAIN:?SPIFFE_TRUST_DOMAIN is required}"
 : "${JOIN_TOKEN:?JOIN_TOKEN is required}"
 PORT="${SPIRE_SERVER_PORT:-8081}"
+TRUST_BUNDLE_PATH="${SPIRE_TRUST_BUNDLE_PATH:-}"
+INSECURE_BOOTSTRAP="${SPIRE_INSECURE_BOOTSTRAP:-false}"
 
-# insecure_bootstrap is set for the dev self-signed trust root. For production,
-# distribute the server bundle and remove this flag.
+if [ -n "$TRUST_BUNDLE_PATH" ]; then
+    TRUST_CONFIG="    trust_bundle_path = \"${TRUST_BUNDLE_PATH}\""
+elif [ "$INSECURE_BOOTSTRAP" = "true" ]; then
+    echo "[agent] WARNING: SPIRE_INSECURE_BOOTSTRAP=true enabled; use SPIRE_TRUST_BUNDLE_PATH in production" >&2
+    TRUST_CONFIG="    insecure_bootstrap = true"
+else
+    echo "ERROR: Set SPIRE_TRUST_BUNDLE_PATH to verify the SPIRE server trust bundle (or SPIRE_INSECURE_BOOTSTRAP=true for local dev only)." >&2
+    exit 1
+fi
+
 cat > /tmp/spire-agent-rendered.conf <<EOF
 agent {
     data_dir          = "/opt/spire/.data/agent"
@@ -26,7 +38,7 @@ agent {
     server_port       = "${PORT}"
     socket_path       = "/tmp/spire-agent/public/api.sock"
     trust_domain      = "${SPIFFE_TRUST_DOMAIN}"
-    insecure_bootstrap = true
+${TRUST_CONFIG}
 }
 
 plugins {

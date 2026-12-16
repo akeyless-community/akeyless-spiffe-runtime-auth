@@ -13,10 +13,12 @@
 #                           spire-server token generate \
 #                             -spiffeID spiffe://<trust-domain>/agent/<name>
 # Optional env:
-#   SPIFFE_TRUST_DOMAIN   default example.org, must match the server
-#   SPIRE_SERVER_PORT     default 8081
-#   WORKLOAD_SOCKET_DIR   default /tmp/spire-agent/public, the standard SPIFFE
-#                         Workload API socket directory
+#   SPIFFE_TRUST_DOMAIN       default example.org, must match the server
+#   SPIRE_SERVER_PORT         default 8081
+#   SPIRE_TRUST_BUNDLE_PATH   host path to PEM/SPIFFE trust bundle mounted into the agent
+#   SPIRE_INSECURE_BOOTSTRAP  set to "true" for local dev without a trust bundle
+#   WORKLOAD_SOCKET_DIR       default /tmp/spire-agent/public, the standard SPIFFE
+#                             Workload API socket directory
 #
 # After this runs, register the workload ON THE SERVER (not here), then point
 # your application at $WORKLOAD_SOCKET_DIR/api.sock.
@@ -30,6 +32,16 @@ WORKLOAD_SOCKET_DIR="${WORKLOAD_SOCKET_DIR:-/tmp/spire-agent/public}"
 IMAGE="${SPIRE_AGENT_IMAGE:-ghcr.io/fahmy-kadiri-akl/akeyless-spiffe-runtime-auth/agent:latest}"
 AGENT_NAME="${AGENT_CONTAINER_NAME:-spire-agent}"
 
+EXTRA_ARGS=()
+if [ -n "${SPIRE_TRUST_BUNDLE_PATH:-}" ]; then
+  EXTRA_ARGS+=(-v "${SPIRE_TRUST_BUNDLE_PATH}:/etc/spire/bundle.crt:ro" -e SPIRE_TRUST_BUNDLE_PATH=/etc/spire/bundle.crt)
+elif [ "${SPIRE_INSECURE_BOOTSTRAP:-false}" = "true" ]; then
+  EXTRA_ARGS+=(-e SPIRE_INSECURE_BOOTSTRAP=true)
+else
+  echo "ERROR: Set SPIRE_TRUST_BUNDLE_PATH (or SPIRE_INSECURE_BOOTSTRAP=true for local dev only)." >&2
+  exit 1
+fi
+
 mkdir -p "$WORKLOAD_SOCKET_DIR"
 docker rm -f "$AGENT_NAME" >/dev/null 2>&1 || true
 echo "[agent] starting $AGENT_NAME from $IMAGE -> $SPIRE_SERVER_ADDRESS:$SERVER_PORT ($SPIFFE_TRUST_DOMAIN)"
@@ -40,6 +52,7 @@ docker run -d --name "$AGENT_NAME" --pid host \
   -e SPIFFE_TRUST_DOMAIN="$SPIFFE_TRUST_DOMAIN" \
   -e SPIRE_SERVER_PORT="$SERVER_PORT" \
   -e JOIN_TOKEN="$JOIN_TOKEN" \
+  "${EXTRA_ARGS[@]}" \
   -v "$WORKLOAD_SOCKET_DIR:/tmp/spire-agent/public" \
   --add-host host.docker.internal:host-gateway \
   "$IMAGE" >/dev/null
