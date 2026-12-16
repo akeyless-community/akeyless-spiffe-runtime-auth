@@ -16,6 +16,11 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 
 var gateway = Require("AKEYLESS_GATEWAY").TrimEnd('/');
+if (!Uri.TryCreate(gateway, UriKind.Absolute, out var gatewayUri) ||
+    !string.Equals(gatewayUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException("AKEYLESS_GATEWAY must be an https:// URL.");
+}
 var authMethodAccessId = ResolveAccessId();
 var secretName = Environment.GetEnvironmentVariable("AKEYLESS_SECRET") ?? "/spiffe/demo/db-password";
 var audience = Environment.GetEnvironmentVariable("JWT_AUDIENCE") ?? "akeyless";
@@ -71,9 +76,16 @@ static HttpClient CreateHttpClient()
     handler.ServerCertificateCustomValidationCallback = (request, cert, chain, errors) =>
     {
         if (errors == SslPolicyErrors.None) return true;
-        chain!.ChainPolicy.CustomTrustStore.Add(ca);
+        if (cert is null || chain is null) return false;
+        // Never bypass hostname mismatches or missing certificates; only validate chain errors against the configured CA.
+        if ((errors & SslPolicyErrors.RemoteCertificateNameMismatch) != 0 ||
+            (errors & SslPolicyErrors.RemoteCertificateNotAvailable) != 0)
+        {
+            return false;
+        }
+        chain.ChainPolicy.CustomTrustStore.Add(ca);
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-        return chain.Build(new X509Certificate2(cert!));
+        return chain.Build(new X509Certificate2(cert));
     };
     return new HttpClient(handler);
 }
