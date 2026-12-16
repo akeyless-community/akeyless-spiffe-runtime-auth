@@ -37,7 +37,7 @@ services:
   host:
     # Pulled pre-built from GHCR by default. The build is a fallback for
     # local development from source.
-    image: ghcr.io/fahmy-kadiri-akl/akeyless-spiffe-runtime-auth-host:latest
+    image: ghcr.io/akeyless-community/akeyless-spiffe-runtime-auth-host:latest
     build:
       context: .
       dockerfile: spire/Dockerfile.host

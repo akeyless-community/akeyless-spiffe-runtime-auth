@@ -56,7 +56,7 @@ A. Run an agent on every host that runs a workload.
 ## The portable agent image
 
 The repo publishes a pre-built, app-agnostic agent image to GHCR at
-`ghcr.io/fahmy-kadiri-akl/akeyless-spiffe-runtime-auth/agent`. It runs only the
+`ghcr.io/akeyless-community/akeyless-spiffe-runtime-auth/agent`. It runs only the
 SPIRE agent and serves the Workload API, so any application in any language can
 use it for identity. Because it contains no application code, it stays fully
 decoupled from whatever you run.
