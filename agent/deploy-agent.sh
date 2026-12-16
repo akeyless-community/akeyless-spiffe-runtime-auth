@@ -29,7 +29,7 @@ set -euo pipefail
 SPIFFE_TRUST_DOMAIN="${SPIFFE_TRUST_DOMAIN:-example.org}"
 SERVER_PORT="${SPIRE_SERVER_PORT:-8081}"
 WORKLOAD_SOCKET_DIR="${WORKLOAD_SOCKET_DIR:-/tmp/spire-agent/public}"
-IMAGE="${SPIRE_AGENT_IMAGE:-ghcr.io/fahmy-kadiri-akl/akeyless-spiffe-runtime-auth/agent:latest}"
+IMAGE="${SPIRE_AGENT_IMAGE:-ghcr.io/akeyless-community/akeyless-spiffe-runtime-auth/agent:latest}"
 AGENT_NAME="${AGENT_CONTAINER_NAME:-spire-agent}"
 
 EXTRA_ARGS=()

@@ -37,11 +37,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Normalize repository owner for GHCR
+        id: owner
+        run: echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
       - uses: docker/build-push-action@v6
         with:
           context: .
           file: ${{ matrix.dockerfile }}
           push: true
           tags: |
-            ghcr.io/fahmy-kadiri-akl/${{ matrix.name }}:latest
-            ghcr.io/fahmy-kadiri-akl/${{ matrix.name }}:${{ github.sha }}
+            ghcr.io/${{ steps.owner.outputs.owner }}/${{ matrix.name }}:latest
+            ghcr.io/${{ steps.owner.outputs.owner }}/${{ matrix.name }}:${{ github.sha }}
